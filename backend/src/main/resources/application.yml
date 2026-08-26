@@ -1,0 +1,114 @@
+spring:
+  application:
+    name: agendamento-saas
+
+  profiles:
+    active: h2 # troque para "postgres" para usar PostgreSQL de verdade
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+    show-sql: false
+
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+
+server:
+  port: ${PORT:8080}
+
+# CORS: em desenvolvimento libera localhost; em producao, defina a
+# variavel de ambiente APP_CORS_ALLOWED_ORIGINS com a URL publica do seu
+# front-end (ex.: https://seu-projeto.vercel.app), separadas por virgula
+# se houver mais de uma.
+app:
+  cors:
+    allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+
+---
+# ---------------------------------------------------------------------------
+# Perfil H2: banco em memoria, zero configuracao, ideal para o recrutador
+# rodar o projeto sem instalar Postgres/MySQL. Ative com --spring.profiles.active=h2
+# ---------------------------------------------------------------------------
+spring:
+  config:
+    activate:
+      on-profile: h2
+  datasource:
+    url: jdbc:h2:mem:agendamento;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    driver-class-name: org.h2.Driver
+    username: sa
+    password: ""
+  h2:
+    console:
+      enabled: true
+      path: /h2-console
+  jpa:
+    database-platform: org.hibernate.dialect.H2Dialect
+
+---
+# ---------------------------------------------------------------------------
+# Perfil Postgres: banco real, recomendado para ambiente "quase producao"
+# Ative com --spring.profiles.active=postgres
+# ---------------------------------------------------------------------------
+spring:
+  config:
+    activate:
+      on-profile: postgres
+  datasource:
+    url: jdbc:postgresql://localhost:5432/agendamento_saas
+    username: postgres
+    password: postgres
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+
+---
+# ---------------------------------------------------------------------------
+# Perfil MySQL: alternativa solicitada no briefing (Postgres/MySQL)
+# Ative com --spring.profiles.active=mysql
+# Requer dependencia mysql-connector-j adicionada ao pom.xml
+# ---------------------------------------------------------------------------
+spring:
+  config:
+    activate:
+      on-profile: mysql
+  datasource:
+    url: jdbc:mysql://localhost:3306/agendamento_saas?useSSL=false&serverTimezone=UTC
+    username: root
+    password: root
+  jpa:
+    database-platform: org.hibernate.dialect.MySQLDialect
+  flyway:
+    locations: classpath:db/migration
+
+---
+# ---------------------------------------------------------------------------
+# Perfil PROD: usado ao hospedar em Render/Railway/Fly.io/qualquer PaaS.
+# Tudo vem de variaveis de ambiente definidas no painel do host — nada de
+# credenciais no codigo. Ative com SPRING_PROFILES_ACTIVE=prod
+#
+# Variaveis obrigatorias:
+#   SPRING_DATASOURCE_URL       ex: jdbc:postgresql://host:5432/dbname?sslmode=require
+#   SPRING_DATASOURCE_USERNAME
+#   SPRING_DATASOURCE_PASSWORD
+# Variavel recomendada:
+#   APP_CORS_ALLOWED_ORIGINS    URL publica do front-end hospedado
+# ---------------------------------------------------------------------------
+spring:
+  config:
+    activate:
+      on-profile: prod
+  datasource:
+    url: ${SPRING_DATASOURCE_URL}
+    username: ${SPRING_DATASOURCE_USERNAME}
+    password: ${SPRING_DATASOURCE_PASSWORD}
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    show-sql: false
+

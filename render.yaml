@@ -1,0 +1,45 @@
+# ============================================================================
+# Render Blueprint — cria automaticamente o back-end (Docker) + um banco
+# PostgreSQL gratuito ao importar este repositório em render.com/blueprints.
+#
+# IMPORTANTE: a sintaxe de blueprints da Render pode mudar com o tempo. Se
+# a importação automática falhar ou os campos abaixo não baterem com o que
+# a interface pedir, siga o passo a passo manual descrito no README.md —
+# ele é o caminho garantido e não depende deste arquivo.
+# ============================================================================
+databases:
+  - name: agendamento-saas-db
+    plan: free
+    databaseName: agendamento_saas
+    user: agendamento_user
+
+services:
+  - type: web
+    name: agendamento-saas-api
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    plan: free
+    healthCheckPath: /
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: agendamento-saas-db
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: agendamento-saas-db
+          property: password
+      # SPRING_DATASOURCE_URL precisa do prefixo "jdbc:" — a Render não
+      # gera isso automaticamente a partir da connection string do banco.
+      # Monte manualmente no painel como:
+      #   jdbc:postgresql://<host-do-banco>:5432/agendamento_saas
+      # usando host/porta mostrados na página do banco em Render.
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      # Defina com a URL publica do seu front-end depois de publicá-lo
+      # (ex.: https://seu-projeto.vercel.app)
+      - key: APP_CORS_ALLOWED_ORIGINS
+        sync: false
