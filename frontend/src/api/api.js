@@ -10,7 +10,7 @@ export const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:80
 
 export const api = axios.create({
   baseURL: `${API_BASE_URL}/api`,
-  timeout: 15000,
+  timeout: 60000,
 })
 
 /**
@@ -31,6 +31,23 @@ api.interceptors.request.use((config) => {
   return config
 })
 
+api.interceptors.response.use(
+  (response) => response,
+  async (error) => {
+    const config = error.config
+    const metodoGet = !config?.method || config.method.toLowerCase() === 'get'
+    const falhaTemporaria = error.code === 'ECONNABORTED' || error.message === 'Network Error'
+
+    if (config && metodoGet && falhaTemporaria && !config._retriedAposColdStart) {
+      config._retriedAposColdStart = true
+      await new Promise((resolve) => setTimeout(resolve, 4000))
+      return api(config)
+    }
+
+    return Promise.reject(error)
+  }
+)
+
 /**
  * Extrai uma mensagem de erro amigável do formato padronizado de erro da
  * API (ApiErrorResponse), com fallback para erros de rede/timeout.
@@ -44,10 +61,10 @@ export function extrairMensagemErro(error) {
     return error.response.data.message
   }
   if (error?.code === 'ECONNABORTED') {
-    return 'A requisição demorou demais para responder. Tente novamente.'
+    return 'O back-end demorou demais para responder — isso costuma ser a instância "acordando" após um período sem uso. Aguarde alguns segundos e tente novamente.'
   }
   if (error?.message === 'Network Error') {
-    return 'Não foi possível conectar à API. Verifique se o back-end está no ar.'
+    return 'Não foi possível conectar à API. Verifique se o back-end está no ar (ou aguarde: a primeira chamada após um tempo parado pode demorar até 1 minuto).'
   }
   return 'Ocorreu um erro inesperado. Tente novamente.'
 }

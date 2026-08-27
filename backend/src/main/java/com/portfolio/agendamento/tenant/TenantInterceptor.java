@@ -38,7 +38,10 @@ public class TenantInterceptor implements HandlerInterceptor {
     @Override
     public boolean preHandle(@NonNull HttpServletRequest request,
                               @NonNull HttpServletResponse response,
-                              @NonNull Object handler) {
+                              @NonNull Object handler) {   
+        if (HttpMethod.OPTIONS.matches(request.getMethod())) {
+        return true;
+    }                         
         String header = request.getHeader(TENANT_HEADER);
 
         if (HttpMethod.OPTIONS.matches(request.getMethod())) {
