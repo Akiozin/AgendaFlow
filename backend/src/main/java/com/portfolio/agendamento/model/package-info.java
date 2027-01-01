@@ -6,8 +6,6 @@
  */
 @org.hibernate.annotations.FilterDef(
         name = "tenantFilter",
-        // Sem isto, o filtro nao vale para findById e uma empresa le dados de outra.
-        applyToLoadByKey = true,
         parameters = @org.hibernate.annotations.ParamDef(name = "tenantId", type = Long.class)
 )
 package com.portfolio.agendamento.model;
