@@ -9,6 +9,7 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 /**
  * Filtrado automaticamente por tenant_id via Hibernate @Filter (ver
@@ -18,6 +19,11 @@ import java.time.LocalDateTime;
  * sistema e nao pode falhar por nenhum motivo.
  */
 public interface AgendamentoRepository extends JpaRepository<Agendamento, Long> {
+
+    /** Consulta explicita para o @Filter valer na busca por ID (ver ProfissionalRepository). */
+    @Override
+    @Query("SELECT a FROM Agendamento a WHERE a.id = :id")
+    Optional<Agendamento> findById(@Param("id") Long id);
 
     /**
      * Lista paginada de agendamentos dentro de um intervalo de data/hora,
